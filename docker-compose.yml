@@ -1,0 +1,32 @@
+# Entorno de DESARROLLO (usado por el devcontainer).
+# El compose de producción vivirá en docker-compose.prod.yml (se crea en la fase de despliegue).
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm
+    user: "1000:1000"
+    volumes:
+      - .:/workspace:z
+    command: sleep infinity
+    environment:
+      DATABASE_URL: postgresql://taskboard:taskboard@db:5432/taskboard?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskboard
+      POSTGRES_PASSWORD: taskboard
+      POSTGRES_DB: taskboard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
